@@ -1,0 +1,17 @@
+Pixel Art Flower Pack
+Author: karsiori
+Source: https://karsiori.itch.io/free-pixel-art-flower-pack
+License declared by the author: CC0
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded on 2026-11-01.
+Original PNG files copied unchanged (only filenames renamed).
+
+plant1.png: Flower Pot 1 - BLUE.png
+plant2.png: Flower Pot 2 - RED.png
+plant3.png: Flower Pot 3 - PURPLE.png
+plant4.png: Flower Pot 4 - WHITE.png
+plant5.png: Flower Pot 5 - PINK.png
+plant6.png: Flower Pot 7 - YELLOW.png
+
+Visual variants are assigned to game categories for the prototype.
+They do not represent real botanical requirements.
