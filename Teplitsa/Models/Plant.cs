@@ -38,8 +38,6 @@ namespace Teplitsa.Models
 
         public void Update(LightMode light, int seconds)
         {
-            // Считаем по одной секунде, чтобы большой шаг работал так же,
-            // как несколько последовательных вызовов Update(light, 1).
             for (var i = 0; i < seconds; i++)
             {
                 if (Growth >= 100 || Health <= 0)
@@ -58,7 +56,6 @@ namespace Teplitsa.Models
                     moistureSeconds = 0;
                 }
 
-                // Здоровье проверяем каждую секунду, а не только при расходе воды.
                 if (Moisture < 30 || Moisture > 70)
                 {
                     Health = Health - 4;

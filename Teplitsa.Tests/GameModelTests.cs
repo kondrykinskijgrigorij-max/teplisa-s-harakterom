@@ -107,7 +107,6 @@ namespace Teplitsa.Tests
         {
             var game = new GameModel();
             game.StartGame();
-            // На солнце могут вырасти только три светолюбивых растения.
             for (var i = 0; i < 180; i++)
             {
                 WaterDryPlants(game);

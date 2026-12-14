@@ -4,7 +4,6 @@ using System.Windows.Forms;
 
 namespace Teplitsa.Views
 {
-    // Отдельная PNG-картинка. Масштаб сохраняет пропорции растения.
     public class PlantPicture : Control
     {
         private Image image;
@@ -22,8 +21,6 @@ namespace Teplitsa.Views
             base.OnPaint(e);
             if (Width < 20 || Height < 20)
                 return;
-            // Увеличиваем целым масштабом, а в маленьком окне
-            // при необходимости уменьшаем, чтобы картинка не обрезалась.
             var scale = System.Math.Min((Width - 12) / (float)image.Width,
                 (Height - 12) / (float)image.Height);
             if (scale >= 1)

@@ -9,7 +9,6 @@ namespace Teplitsa.Models
 
         public event Action StateChanged;
 
-        // Список можно читать снаружи, но нельзя менять через это свойство.
         public IReadOnlyList<Plant> Plants => plants.AsReadOnly();
 
         public LightMode Light { get; private set; }
@@ -30,7 +29,6 @@ namespace Teplitsa.Models
 
         public void StartGame()
         {
-            // Убираем растения из предыдущей партии.
             plants.Clear();
 
             foreach (var plant in CreatePlants())
@@ -47,7 +45,6 @@ namespace Teplitsa.Models
             StateChanged?.Invoke();
         }
 
-        // Один набор характеристик для партии, карточек и окна правил.
         public static List<Plant> CreatePlants()
         {
             var plants = new List<Plant>();
@@ -88,12 +85,9 @@ namespace Teplitsa.Models
         {
             if (Status != GameStatus.Playing || seconds <= 0)
                 return;
-            // Не обновляем растения за пределами оставшегося времени.
             if (seconds > TimeLeft)
                 seconds = TimeLeft;
 
-            // Проверяем результат после каждой секунды, чтобы остановиться
-            // сразу при победе или поражении даже при большом шаге.
             for (var i = 0; i < seconds; i++)
             {
                 foreach (var plant in plants)

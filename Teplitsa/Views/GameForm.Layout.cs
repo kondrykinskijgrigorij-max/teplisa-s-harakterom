@@ -5,7 +5,6 @@ using Teplitsa.Models;
 
 namespace Teplitsa.Views
 {
-    // Вторая часть того же GameForm: здесь только создание интерфейса.
     public partial class GameForm
     {
         private void CreateMenu()

@@ -5,7 +5,6 @@ using Teplitsa.Models;
 
 namespace Teplitsa.Views
 {
-    // Вся отрисовка одной карточки находится рядом, в одном классе.
     public class PlantCard : TableLayoutPanel
     {
         private Label infoLabel;

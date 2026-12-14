@@ -4,7 +4,6 @@ using Teplitsa.Models;
 
 namespace Teplitsa.Views
 {
-    // Общие настройки элементов, чтобы не повторять их в каждом окне.
     public static class ViewHelper
     {
         public static Color Green => Color.FromArgb(44, 76, 58);
@@ -48,7 +47,6 @@ namespace Teplitsa.Views
             return button;
         }
 
-        // Ширины столбцов задаются в процентах.
         public static TableLayoutPanel CreateTable(params float[] widths)
         {
             var table = new TableLayoutPanel();
