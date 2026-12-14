@@ -11,25 +11,23 @@ namespace Teplitsa.Views
     {
         private GameModel model;
         private GameController controller;
-        private Panel menuPanel;
-        private Panel gamePanel;
-        private Panel resultPanel;
+        private TableLayoutPanel menuPanel;
+        private TableLayoutPanel gamePanel;
+        private TableLayoutPanel resultPanel;
         private Label resultTitle;
         private Label resultInfo;
         private Label timeLabel;
         private Label progressLabel;
         private Button lightButton;
-        private TableLayoutPanel plantGrid;
-        private Timer gameTimer = new Timer();
-        private PlantCard[] plantCards = new PlantCard[6];
-        private Image[] plantImages = new Image[6];
+        private readonly Timer gameTimer = new Timer();
+        private readonly PlantCard[] plantCards = new PlantCard[6];
+        private readonly Image[] plantImages = new Image[6];
         private Color plantBackground;
 
         public GameForm()
         {
             InitializeComponent();
             MinimumSize = new Size(1000, 650);
-            ClientSize = new Size(1200, 760);
             WindowState = FormWindowState.Maximized;
             Font = new Font("Segoe UI", 11);
             BackColor = ViewHelper.Cream;
@@ -45,7 +43,7 @@ namespace Teplitsa.Views
             CreateResultScreen();
             gameTimer.Interval = 1000;
             gameTimer.Tick += HandleTimerTick;
-            ShowMenu();
+            ShowScreen(menuPanel);
         }
 
         public void SetGame(GameModel gameModel, GameController gameController)
@@ -61,8 +59,7 @@ namespace Teplitsa.Views
         {
             if (gamePanel.Visible && keyData == Keys.Space)
             {
-                if (model.Status == GameStatus.Playing)
-                    HandleLightButtonClick(this, EventArgs.Empty);
+                controller.SwitchLight();
                 return true;
             }
             return base.ProcessCmdKey(ref msg, keyData);
@@ -70,7 +67,6 @@ namespace Teplitsa.Views
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            gameTimer.Stop();
             gameTimer.Dispose();
             if (model != null)
                 model.StateChanged -= HandleStateChanged;
@@ -84,62 +80,58 @@ namespace Teplitsa.Views
             menuPanel.Visible = screen == menuPanel;
             gamePanel.Visible = screen == gamePanel;
             resultPanel.Visible = screen == resultPanel;
-            screen.BringToFront();
-        }
-
-        private void ShowMenu()
-        {
-            gameTimer.Stop();
-            ShowScreen(menuPanel);
+            gameTimer.Enabled = screen == gamePanel;
         }
 
         private void HandlePlayButtonClick(object sender, EventArgs e)
         {
-            gameTimer.Stop();
             controller.StartGame();
-            plantGrid.Enabled = true;
-            lightButton.Enabled = true;
             ShowScreen(gamePanel);
-            gameTimer.Start();
         }
 
         private void HandleTimerTick(object sender, EventArgs e)
         {
-            if (!gameTimer.Enabled || !gamePanel.Visible)
-                return;
             controller.Update(1);
+        }
+
+        private void HandleWaterButtonClick(object sender, EventArgs e)
+        {
+            var clickedControl = (Control)sender;
+            var index = (int)clickedControl.Tag;
+            controller.WaterPlant(index);
+        }
+
+        private void HandleLightButtonClick(object sender, EventArgs e)
+        {
+            controller.SwitchLight();
         }
 
         private void HandleStateChanged()
         {
-            UpdateTimeLabel();
-            UpdateLighting();
-            UpdatePlantLabels();
-            Invalidate();
             if (model.Status != GameStatus.Playing)
             {
-                plantGrid.Enabled = false;
-                lightButton.Enabled = false;
                 ShowResult();
+                return;
             }
+
+            timeLabel.Text = "Осталось времени\n" + GetTimeText();
+            progressLabel.Text = $"Выращено: {model.GrownCount} из 4   Погибло: {model.DeadCount} из 3";
+            UpdateLighting();
+            var speakerIndex = model.UpdatePlantHint();
+            for (var i = 0; i < model.Plants.Count; i++)
+                plantCards[i].UpdatePlant(model.Plants[i], i == speakerIndex, plantBackground);
+            Invalidate();
         }
 
         private string GetTimeText()
         {
-            return (model.TimeLeft / 60).ToString("00") + ":"
-                + (model.TimeLeft % 60).ToString("00");
-        }
-
-        private void UpdateTimeLabel()
-        {
-            timeLabel.Text = "Осталось времени\n" + GetTimeText();
-            if (model.EndReason == GameEndReason.TimeExpired)
-                timeLabel.Text = "Время вышло\n" + GetTimeText();
+            var minutes = model.TimeLeft / 60;
+            var seconds = model.TimeLeft % 60;
+            return $"{minutes:00}:{seconds:00}";
         }
 
         private void ShowResult()
         {
-            gameTimer.Stop();
             string reason;
             if (model.Status == GameStatus.Won)
             {
@@ -156,22 +148,9 @@ namespace Teplitsa.Views
                 else
                     reason = "Время закончилось.";
             }
-            resultInfo.Text = reason + "\n\nВыросло: " + model.GrownCount
-                + " из 6\nПогибло: " + model.DeadCount
-                + "\nОсталось времени: " + GetTimeText();
+            resultInfo.Text = $"{reason}\n\nВыросло: {model.GrownCount} из 6"
+                + $"\nПогибло: {model.DeadCount}\nОсталось времени: {GetTimeText()}";
             ShowScreen(resultPanel);
-        }
-
-        private void HandleWaterButtonClick(object sender, EventArgs e)
-        {
-            var clickedControl = (Control)sender;
-            var index = (int)clickedControl.Tag;
-            controller.WaterPlant(index);
-        }
-
-        private void HandleLightButtonClick(object sender, EventArgs e)
-        {
-            controller.SwitchLight();
         }
 
         private void UpdateLighting()
@@ -192,53 +171,15 @@ namespace Teplitsa.Views
             }
         }
 
-        private void UpdatePlantLabels()
-        {
-            for (var i = 0; i < model.Plants.Count; i++)
-                plantCards[i].UpdatePlant(model.Plants[i], model.Status == GameStatus.Playing, plantBackground);
-            progressLabel.Text = "Выращено: " + model.GrownCount
-                + " из 4   Погибло: " + model.DeadCount + " из 3";
-            UpdatePlantHint();
-        }
-
-        private void UpdatePlantHint()
-        {
-            if (model.Status != GameStatus.Playing)
-                return;
-            var thirstiestIndex = -1;
-            var weakestIndex = -1;
-            for (var i = 0; i < model.Plants.Count; i++)
-            {
-                var plant = model.Plants[i];
-                if (plant.Health <= 0 || plant.Growth >= 100)
-                    continue;
-                if (plant.Health <= 30)
-                {
-                    if (weakestIndex == -1 || plant.Health < model.Plants[weakestIndex].Health)
-                        weakestIndex = i;
-                }
-                if (plant.Moisture < 30)
-                {
-                    if (thirstiestIndex == -1 || plant.Moisture < model.Plants[thirstiestIndex].Moisture)
-                        thirstiestIndex = i;
-                }
-            }
-            if (weakestIndex != -1)
-                plantCards[weakestIndex].ShowHint("Я умираю!");
-            else if (thirstiestIndex != -1)
-                plantCards[thirstiestIndex].ShowHint("Я хочу пить!");
-        }
-
         private void HandleRulesButtonClick(object sender, EventArgs e)
         {
-            var rulesForm = new RulesForm(Font);
+            using var rulesForm = new RulesForm(Font);
             rulesForm.ShowDialog(this);
-            rulesForm.Dispose();
         }
 
         private void HandleMenuButtonClick(object sender, EventArgs e)
         {
-            ShowMenu();
+            ShowScreen(menuPanel);
         }
 
         private void HandleExitButtonClick(object sender, EventArgs e)

@@ -38,6 +38,8 @@ namespace Teplitsa.Views
             hintLabel.Margin = new Padding(12, 0, 12, 0);
             hintLabel.BorderStyle = BorderStyle.FixedSingle;
             hintLabel.AccessibleName = "Реплика растения " + (index + 1);
+            hintLabel.ForeColor = ViewHelper.WarningRed;
+            hintLabel.BackColor = Color.FromArgb(255, 230, 225);
             hintLabel.Visible = false;
             Controls.Add(hintLabel, 0, 1);
 
@@ -59,49 +61,40 @@ namespace Teplitsa.Views
             infoLabel.Margin = new Padding(2);
             Controls.Add(infoLabel, 0, 3);
             waterButton = ViewHelper.CreateButton("Полить", false);
-            waterButton.Tag = index;
             waterButton.Click += waterClickHandler;
+            waterButton.Tag = index;
             Controls.Add(waterButton, 0, 4);
         }
 
-        public void UpdatePlant(Plant plant, bool isPlaying, Color background)
+        public void UpdatePlant(Plant plant, bool isSpeaking, Color background)
         {
             BackColor = background;
             plantPicture.BackColor = background;
             pictureFrame.BackColor = background;
-            hintLabel.Text = "";
-            hintLabel.Visible = false;
-            infoLabel.Text = "Влажность: " + plant.Moisture + "   Здоровье: "
-                + plant.Health + "\nРост: " + plant.Growth + "%";
-            infoLabel.ForeColor = ViewHelper.Green;
-            waterButton.Text = "Полить";
-            waterButton.Enabled = isPlaying && plant.Growth < 100 && plant.Health > 0;
-            if (plant.Health > 0 && plant.Growth < 100)
-            {
-                if (plant.Health <= 30)
-                    infoLabel.ForeColor = ViewHelper.DangerText;
-                else if (plant.Moisture < 30)
-                    infoLabel.ForeColor = Color.FromArgb(142, 83, 25);
-                else if (plant.Moisture > 70)
-                    infoLabel.ForeColor = Color.FromArgb(38, 80, 119);
-                if (plant.Moisture < 30 || plant.Health <= 30)
-                    pictureFrame.BackColor = ViewHelper.WarningRed;
-            }
-            if (plant.Growth >= 100)
-                waterButton.Text = "Выросло";
-            if (plant.Health <= 0)
-            {
-                waterButton.Text = "Погибло";
-                infoLabel.ForeColor = ViewHelper.DangerText;
-            }
-        }
+            if (plant.IsActive && (plant.IsDry || plant.HasLowHealth))
+                pictureFrame.BackColor = ViewHelper.WarningRed;
 
-        public void ShowHint(string message)
-        {
-            hintLabel.Text = message;
-            hintLabel.ForeColor = ViewHelper.WarningRed;
-            hintLabel.BackColor = Color.FromArgb(255, 230, 225);
-            hintLabel.Visible = true;
+            hintLabel.Visible = isSpeaking;
+            if (plant.HasLowHealth)
+                hintLabel.Text = "Я умираю!";
+            else
+                hintLabel.Text = "Я хочу пить!";
+
+            infoLabel.Text = $"Влажность: {plant.Moisture}   Здоровье: {plant.Health}\nРост: {plant.Growth}%";
+            infoLabel.ForeColor = ViewHelper.Green;
+            if (!plant.IsGrown && plant.HasLowHealth)
+                infoLabel.ForeColor = ViewHelper.DangerText;
+            else if (plant.IsDry)
+                infoLabel.ForeColor = Color.FromArgb(142, 83, 25);
+            else if (plant.IsOverwatered)
+                infoLabel.ForeColor = Color.FromArgb(38, 80, 119);
+
+            waterButton.Enabled = plant.IsActive;
+            waterButton.Text = "Полить";
+            if (plant.IsGrown)
+                waterButton.Text = "Выросло";
+            else if (plant.IsDead)
+                waterButton.Text = "Погибло";
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Teplitsa.Models;
@@ -27,7 +28,7 @@ namespace Teplitsa.Views
             return label;
         }
 
-        public static Button CreateButton(string text, bool isPrimary)
+        public static Button CreateButton(string text, bool isPrimary, EventHandler onClick = null)
         {
             var button = new Button();
             button.Text = text;
@@ -44,6 +45,8 @@ namespace Teplitsa.Views
                 button.BackColor = Green;
                 button.ForeColor = Color.White;
             }
+            if (onClick != null)
+                button.Click += onClick;
             return button;
         }
 
