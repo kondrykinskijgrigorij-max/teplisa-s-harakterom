@@ -1,3 +1,5 @@
+using System;
+
 namespace Teplitsa.Models
 {
     public class Plant
@@ -13,6 +15,13 @@ namespace Teplitsa.Models
         public int Health { get; private set; }
         public int Growth { get; private set; }
 
+        public bool IsGrown => Growth >= 100;
+        public bool IsDead => Health <= 0;
+        public bool IsActive => !IsDead && !IsGrown;
+        public bool IsDry => Moisture < 30;
+        public bool IsOverwatered => Moisture > 70;
+        public bool HasLowHealth => Health <= 30;
+
         public Plant(PlantType type, string name, int growthPerSecond,
             int waterUseSun, int waterUseShade)
         {
@@ -23,57 +32,48 @@ namespace Teplitsa.Models
             WaterUseShade = waterUseShade;
             Moisture = 50;
             Health = 100;
-            Growth = 0;
-            moistureSeconds = 0;
         }
 
         public void Water()
         {
-            if (Growth >= 100 || Health <= 0)
-                return;
-            Moisture = Moisture + 20;
-            if (Moisture > 100)
-                Moisture = 100;
+            if (IsActive)
+                Moisture = Math.Min(100, Moisture + 20);
         }
 
         public void Update(LightMode light, int seconds)
         {
             for (var i = 0; i < seconds; i++)
             {
-                if (Growth >= 100 || Health <= 0)
+                if (!IsActive)
                     return;
-                moistureSeconds = moistureSeconds + 1;
-                if (moistureSeconds >= 3)
-                {
-                    if (light == LightMode.Sun)
-                        Moisture = Moisture - WaterUseSun;
-                    else
-                        Moisture = Moisture - WaterUseShade;
 
-                    if (Moisture < 0)
-                        Moisture = 0;
-
-                    moistureSeconds = 0;
-                }
-
-                if (Moisture < 30 || Moisture > 70)
-                {
-                    Health = Health - 4;
-                    if (Health < 0)
-                        Health = 0;
-                }
-
-                var hasSuitableLight =
-                    (Type == PlantType.LightLoving && light == LightMode.Sun)
-                    || (Type == PlantType.ShadeLoving && light == LightMode.Shade);
-
-                if (Health > 0 && hasSuitableLight && Moisture >= 30 && Moisture <= 70)
-                {
-                    Growth = Growth + GrowthPerSecond;
-                    if (Growth > 100)
-                        Growth = 100;
-                }
+                UseWater(light);
+                if (IsDry || IsOverwatered)
+                    Health = Math.Max(0, Health - 4);
+                else if (HasSuitableLight(light))
+                    Growth = Math.Min(100, Growth + GrowthPerSecond);
             }
+        }
+
+        private void UseWater(LightMode light)
+        {
+            moistureSeconds++;
+            if (moistureSeconds < 3)
+                return;
+
+            moistureSeconds = 0;
+            if (light == LightMode.Sun)
+                Moisture -= WaterUseSun;
+            else
+                Moisture -= WaterUseShade;
+            Moisture = Math.Max(0, Moisture);
+        }
+
+        private bool HasSuitableLight(LightMode light)
+        {
+            if (Type == PlantType.LightLoving)
+                return light == LightMode.Sun;
+            return light == LightMode.Shade;
         }
     }
 }

@@ -5,12 +5,13 @@ namespace Teplitsa.Models
 {
     public class GameModel
     {
-        private readonly List<Plant> plants;
+        private const int GameDuration = 180;
+
+        private readonly List<Plant> plants = new List<Plant>();
 
         public event Action StateChanged;
 
-        public IReadOnlyList<Plant> Plants => plants.AsReadOnly();
-
+        public IReadOnlyList<Plant> Plants { get; }
         public LightMode Light { get; private set; }
         public GameStatus Status { get; private set; }
         public int TimeLeft { get; private set; }
@@ -20,24 +21,19 @@ namespace Teplitsa.Models
 
         public GameModel()
         {
-            plants = new List<Plant>();
+            Plants = plants.AsReadOnly();
             Light = LightMode.Sun;
             Status = GameStatus.NotStarted;
-            TimeLeft = 180;
+            TimeLeft = GameDuration;
             EndReason = GameEndReason.None;
         }
 
         public void StartGame()
         {
             plants.Clear();
-
-            foreach (var plant in CreatePlants())
-            {
-                plants.Add(plant);
-            }
-
+            plants.AddRange(CreatePlants());
             Light = LightMode.Sun;
-            TimeLeft = 180;
+            TimeLeft = GameDuration;
             Status = GameStatus.Playing;
             GrownCount = 0;
             DeadCount = 0;
@@ -61,9 +57,9 @@ namespace Teplitsa.Models
         {
             if (Status != GameStatus.Playing)
                 return;
-            if (index < 0 || index >= plants.Count)
+            if (index < 0 || index >= Plants.Count)
                 return;
-            var plant = plants[index];
+            var plant = Plants[index];
             var previousMoisture = plant.Moisture;
             plant.Water();
             if (plant.Moisture != previousMoisture)
@@ -85,17 +81,15 @@ namespace Teplitsa.Models
         {
             if (Status != GameStatus.Playing || seconds <= 0)
                 return;
-            if (seconds > TimeLeft)
-                seconds = TimeLeft;
 
             for (var i = 0; i < seconds; i++)
             {
-                foreach (var plant in plants)
+                foreach (var plant in Plants)
                 {
                     plant.Update(Light, 1);
                 }
 
-                TimeLeft = TimeLeft - 1;
+                TimeLeft--;
                 CheckGameStatus();
 
                 if (Status != GameStatus.Playing)
@@ -104,18 +98,46 @@ namespace Teplitsa.Models
             StateChanged?.Invoke();
         }
 
+        public int UpdatePlantHint()
+        {
+            var lowestHealth = 100;
+            var lowestMoisture = 100;
+            var weakestIndex = -1;
+            var thirstiestIndex = -1;
+            for (var i = 0; i < Plants.Count; i++)
+            {
+                var plant = Plants[i];
+                if (!plant.IsActive)
+                    continue;
+
+                if (plant.HasLowHealth && plant.Health < lowestHealth)
+                {
+                    lowestHealth = plant.Health;
+                    weakestIndex = i;
+                }
+                if (plant.IsDry && plant.Moisture < lowestMoisture)
+                {
+                    lowestMoisture = plant.Moisture;
+                    thirstiestIndex = i;
+                }
+            }
+            if (weakestIndex != -1)
+                return weakestIndex;
+            return thirstiestIndex;
+        }
+
         private void CheckGameStatus()
         {
             GrownCount = 0;
             DeadCount = 0;
 
-            foreach (var plant in plants)
+            foreach (var plant in Plants)
             {
-                if (plant.Growth >= 100)
-                    GrownCount = GrownCount + 1;
+                if (plant.IsGrown)
+                    GrownCount++;
 
-                if (plant.Health <= 0)
-                    DeadCount = DeadCount + 1;
+                if (plant.IsDead)
+                    DeadCount++;
             }
 
             if (GrownCount >= 4)
